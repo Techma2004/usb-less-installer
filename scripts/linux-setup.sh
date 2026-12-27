@@ -45,6 +45,16 @@ size=${2}MiB, type=L, name=USBLESS
 EOF
 }
 
+# How to boot a mounted ISO:
+#   casper   Ubuntu family: copy the files. This is the method tested on real hardware.
+#   rawgrub  Others with a GRUB config: write the image to the partition (experimental).
+method_for() {
+  if [ -d "$1/casper" ] && [ -d "$1/EFI" ]; then echo casper
+  elif grub_config "$1" >/dev/null; then echo rawgrub
+  else return 1
+  fi
+}
+
 # First GRUB config found in a mounted ISO
 grub_config() {
   local f
@@ -72,18 +82,11 @@ build_loader() {
 }
 
 prepare_drive() {
-  local src own disk iso isosrc answer mib isomib uuid cfg p
+  local src own disk iso isosrc answer mib isomib uuid="" cfg="" method p
   [ "$(uname -m)" = x86_64 ] || die "Only x86_64 PCs are supported."
   [ -d /sys/firmware/efi ] || die "This system is not booted in UEFI mode."
   need sfdisk "$(by_pm fdisk util-linux util-linux util-linux)"
   need mkfs.vfat dosfstools; need mkfs.ext4 e2fsprogs
-  if ! has grub-mkstandalone && ! has grub2-mkstandalone; then
-    pkg "$(by_pm grub-common grub2-tools-extra grub grub2)"
-  fi
-  if [ ! -d /usr/lib/grub/x86_64-efi ] && [ ! -d /usr/share/grub2/x86_64-efi ]; then
-    pkg "$(by_pm grub-efi-amd64-bin grub2-efi-x64-modules grub grub2-x86_64-efi)"
-  fi
-
   src=$(findmnt -no SOURCE /); src=${src%%\[*}
   own=$(disks_of "$src")
   [ -n "$own" ] || die "Cannot tell which disk you are running from. Stopping."
@@ -91,15 +94,18 @@ prepare_drive() {
   read -rep "Path to the Linux ISO: " -i "$HOME/Downloads/" iso
   [ -f "$iso" ] || die "ISO not found: $iso"
   [ "$(sudo blkid -o value -s TYPE "$iso")" = iso9660 ] || die "Not an ISO image."
-  uuid=$(sudo blkid -o value -s UUID "$iso")
-  [ -n "$uuid" ] || die "This ISO has no filesystem UUID."
-
   # Check the image before anything is erased
   tmp=$(mktemp -d) # global: the exit trap reads it
   mkdir "$tmp/iso" "$tmp/efi"
-  trap 'sudo umount "$tmp/efi" "$tmp/iso" 2>/dev/null || true; pause' EXIT
+  trap 'sudo umount "$tmp/efi" "$tmp/setup" "$tmp/iso" 2>/dev/null || true; pause' EXIT
   sudo mount -o loop,ro "$iso" "$tmp/iso"
-  cfg=$(grub_config "$tmp/iso") || die "No GRUB config in this ISO. It is not supported."
+  method=$(method_for "$tmp/iso") || die "This ISO is not supported."
+  if [ "$method" = rawgrub ]; then
+    cfg=$(grub_config "$tmp/iso")
+    uuid=$(sudo blkid -o value -s UUID "$iso")
+    [ -n "$uuid" ] || die "This ISO has no filesystem UUID."
+    echo "This distro uses the EXPERIMENTAL method, untested on real hardware."
+  fi
   sudo umount "$tmp/iso"
 
   say "Compare this checksum with the one on the download page"
@@ -118,10 +124,21 @@ prepare_drive() {
 
   mib=$(( $(sudo blockdev --getsize64 "$disk") / 1048576 ))
   isomib=$(( $(stat -c %s "$iso") / 1048576 + 64 ))
+  if [ "$method" = casper ]; then # extracted files need room: 10 GiB, as tested
+    isomib=$(( isomib + 2048 > 10240 ? isomib + 2048 : 10240 ))
+  fi
   [ "$mib" -ge $(( isomib + 1024 + 8192 + 30720 )) ] || die "Disk is too small."
 
-  stub "$uuid" "$cfg" >"$tmp/stub.cfg"
-  build_loader "$tmp/stub.cfg" "$tmp/BOOTX64.EFI"
+  if [ "$method" = rawgrub ]; then
+    if ! has grub-mkstandalone && ! has grub2-mkstandalone; then
+      pkg "$(by_pm grub-common grub2-tools-extra grub grub2)"
+    fi
+    if [ ! -d /usr/lib/grub/x86_64-efi ] && [ ! -d /usr/share/grub2/x86_64-efi ]; then
+      pkg "$(by_pm grub-efi-amd64-bin grub2-efi-x64-modules grub grub2-x86_64-efi)"
+    fi
+    stub "$uuid" "$cfg" >"$tmp/stub.cfg"
+    build_loader "$tmp/stub.cfg" "$tmp/BOOTX64.EFI"
+  fi
 
   echo
   echo "EVERYTHING on $disk will be permanently erased."
@@ -144,20 +161,38 @@ prepare_drive() {
   sudo mkfs.ext4 -F -L LINUX "$(part "$disk" 3)"
 
   say "Writing the installer (several minutes)"
-  sudo dd if="$iso" of="$(part "$disk" 4)" bs=4M conv=fsync status=progress
   sudo mount "$(part "$disk" 1)" "$tmp/efi"
-  sudo mkdir -p "$tmp/efi/EFI/BOOT"
-  sudo cp "$tmp/BOOTX64.EFI" "$tmp/efi/EFI/BOOT/BOOTX64.EFI"
-  sync
+  if [ "$method" = casper ]; then
+    # ext4, not FAT32: the system image can be larger than 4 GB
+    mkdir "$tmp/setup"
+    sudo mkfs.ext4 -F -L KUBUSETUP "$(part "$disk" 4)"
+    sudo mount "$(part "$disk" 4)" "$tmp/setup"
+    sudo mount -o loop,ro "$iso" "$tmp/iso"
+    sudo cp -a "$tmp/iso/." "$tmp/setup/"
+    sudo cp -r "$tmp/iso/EFI" "$tmp/efi/"
+    sync
+    sudo umount "$tmp/setup" "$tmp/iso"
+  else
+    sudo dd if="$iso" of="$(part "$disk" 4)" bs=4M conv=fsync status=progress
+    sudo mkdir -p "$tmp/efi/EFI/BOOT"
+    sudo cp "$tmp/BOOTX64.EFI" "$tmp/efi/EFI/BOOT/BOOTX64.EFI"
+    sync
+  fi
   sudo umount "$tmp/efi"
 
   say "Done. Shut down, unplug the drive you ran this from, and boot the target disk."
   cat <<EOF
-Turn Secure Boot off. In the installer choose manual partitioning:
-  partition 1: format FAT32, mount /boot/efi (esp/boot flag)
-  partition 2: swap
-  partition 3: format, mount /
+Turn Secure Boot off. In the installer choose Manual partitioning.
+Never choose "Erase disk" or "New Partition Table".
+  partition 1: Format fat32, mount /boot/efi, flag boot
+  partition 2: Keep, swap
+  partition 3: Format ext4, mount /  (untick boot)
   partition 4: DO NOT TOUCH
+Check the Summary screen before you click Install.
+
+If you see a grub> prompt for an Ubuntu-family ISO, type:
+  search --set=root --label KUBUSETUP
+  configfile /boot/grub/grub.cfg
 EOF
 }
 

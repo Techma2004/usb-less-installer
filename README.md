@@ -14,11 +14,11 @@ bash scripts/linux-setup.sh             # run the menu
 ```
 
 - Needs an x86_64 PC booted in UEFI mode, with Secure Boot off.
-- Accepts ISOs that are UUID-identifiable and include a GRUB config. Others are refused before anything is erased.
-- Writes the ISO to a partition at the end of the target disk and adds a small GRUB loader to the EFI partition.
+- Ubuntu-family ISOs (with `casper`): copies the files to an ext4 partition at the end of the disk and the `EFI` folder to the EFI partition. These steps were carried out by hand with Kubuntu 26.04.1 on a real UEFI PC.
+- Other ISOs with a GRUB config: writes the image to the partition and adds a small GRUB loader. **Experimental.**
 - Other options: zram and swap (systemd distros), Mac-like theme (KDE Plasma 6 or GNOME), and reclaiming the installer partition (ext4, btrfs, XFS).
 
-Tested: lint, partition layout on a virtual disk, and the boot handover in QEMU/OVMF with a synthetic ISO. **Not yet tested** with real distro ISOs or on real hardware. Some installers may refuse to edit the disk they booted from.
+Script testing: lint, partition layout on a virtual disk, and the experimental boot handover in QEMU/OVMF with a synthetic ISO. The script itself has **not been run end to end** on real hardware. Some installers may refuse to edit the disk they booted from.
 
 ## Cross-platform direction
 
