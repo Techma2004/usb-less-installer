@@ -4,6 +4,22 @@ A Rust project exploring how to start operating-system installations from an exi
 
 **Current status: safe, read-only prototype.** This version inspects image files, storage devices, and existing firmware boot configuration. It does not partition, format, extract, install, or change boot settings.
 
+## Experimental Linux script
+
+`scripts/linux-setup.sh` is separate from the read-only Rust program. **Its first menu option erases the chosen disk.** Back up first.
+
+```sh
+bash scripts/linux-setup.sh --install   # add to the app menu
+bash scripts/linux-setup.sh             # run the menu
+```
+
+- Needs an x86_64 PC booted in UEFI mode, with Secure Boot off.
+- Accepts ISOs that are UUID-identifiable and include a GRUB config. Others are refused before anything is erased.
+- Writes the ISO to a partition at the end of the target disk and adds a small GRUB loader to the EFI partition.
+- Other options: zram and swap (systemd distros), Mac-like theme (KDE Plasma 6 or GNOME), and reclaiming the installer partition (ext4, btrfs, XFS).
+
+Tested: lint, partition layout on a virtual disk, and the boot handover in QEMU/OVMF with a synthetic ISO. **Not yet tested** with real distro ISOs or on real hardware. Some installers may refuse to edit the disk they booted from.
+
 ## Cross-platform direction
 
 The project separates the **host platform** (where the program runs) from the **target image** (the OS the user wants to install).
