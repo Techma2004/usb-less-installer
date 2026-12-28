@@ -1,93 +1,38 @@
-# USB-less Installer
+# Install Linux without a USB stick
 
-A Rust project exploring how to start operating-system installations from an existing computer without a USB stick. The goal is to support multiple host platforms and different OS installation images—not just Linux distributions.
+Notes from real installs done on 26–28 December 2026, written so they can be repeated.
 
-**Current status: safe, read-only prototype.** This version inspects image files, storage devices, and existing firmware boot configuration. It does not partition, format, extract, install, or change boot settings.
+The idea: put the installer somewhere the PC can already read (a spare partition,
+a Windows folder, or another Linux drive), boot it from there, then install.
 
-## Cross-platform direction
+## Pick a guide
 
-The project separates the **host platform** (where the program runs) from the **target image** (the OS the user wants to install).
+| What you want | Guide | Status |
+|---|---|---|
+| Replace everything with Kubuntu 26.04 (UEFI) | [01](docs/01-kubuntu-uefi.md) | Worked |
+| Replace everything with Linux Mint 27 (UEFI) | [02](docs/02-mint27-uefi.md) | Installer started; finish not confirmed |
+| Keep Windows 10, add Mint (old Legacy BIOS PC) | [03](docs/03-windows10-mint-dualboot.md) | Worked after the repair in 04 |
+| Fix a "Reset System" reboot loop | [04](docs/04-fix-reset-system-loop.md) | Worked |
+| Zram, keyboard, boot menu look, cleanup | [05](docs/05-after-install.md) | Mostly worked; see notes |
 
-- **Host platforms:** Linux, Windows, and macOS builds are being prepared incrementally.
-- **Target images:** different operating-system installer images, not only Linux ISOs. The current image check accepts any non-empty regular file; it does not yet identify or verify image formats.
-- **Important limitation:** there is no single universal way to install every OS image. Future support will use image/installer-specific backends, with explicit host capabilities and safety checks. A successful file check does not mean an image is bootable or installable.
+## Before you touch any disk
 
-## Ventoy source
+1. Back up anything you need.
+2. Get the owner's permission in writing before erasing a client's PC.
+3. Check the disk by **size and model**: `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT,MODEL`.
+   Names like `/dev/sda` change between machines.
+4. Check the boot mode: `ls /sys/firmware/efi`. If it exists you are in **UEFI**;
+   "No such file or directory" means **Legacy**. Keep the same mode as the system already installed.
+5. Run one command at a time. Two lines pasted as one once emptied an installer file.
 
-Ventoy is tracked as a pinned upstream Git submodule under `vendor/ventoy`. It is research/source only at this stage; the Rust executable does **not** invoke Ventoy yet.
+`sdX` in these guides is a placeholder. Replace it with your disk.
 
-After cloning, fetch the upstream source with:
+## Script
 
-```sh
-git submodule update --init --recursive
-```
+`scripts/linux-setup.sh` is a menu that automates parts of guide 01 (UEFI only; option 1
+erases a disk). It passed tests with stand-in images, but has **never been run end to end
+on real hardware**.
 
-See [VENTOY_INTEGRATION.md](VENTOY_INTEGRATION.md) for integration boundaries and licence notes.
+## Earlier code
 
-## Current features
-
-- Basic, read-only image file checks.
-- Read-only storage inspection using `lsblk` on Linux, PowerShell on Windows, and `diskutil` on macOS.
-- Read-only firmware boot configuration inspection using `efibootmgr` on UEFI-booted Linux, `bcdedit` on Windows, and `bless` on macOS.
-- Interactive CLI menu and command-line options.
-- No destructive disk operations in this prototype.
-
-## Requirements
-
-- Rust toolchain with Cargo (Rust edition 2024).
-- Linux: `lsblk`; `efibootmgr` is needed to inspect UEFI entries when booted in UEFI mode.
-- Windows: PowerShell and `bcdedit`.
-- macOS: `diskutil` and `bless`.
-
-The inspection commands do not normally require administrator/root privileges, though host tools and system policy can affect the output.
-
-## Build
-
-```bash
-git clone --recurse-submodules https://github.com/Techma2004/usb-less-installer.git
-cd usb-less-installer
-cargo build --release
-cargo test
-```
-
-## Usage
-
-Interactive menu:
-
-```bash
-./target/release/usb-less-installer
-```
-
-Check an image file (read-only):
-
-```bash
-./target/release/usb-less-installer --iso /path/to/installer.iso
-```
-
-Inspect storage:
-
-```bash
-./target/release/usb-less-installer --inspect-storage
-```
-
-Inspect firmware boot configuration:
-
-```bash
-./target/release/usb-less-installer --inspect-boot
-```
-
-Use the actual path to your image. `--iso` is retained as a familiar option name, but the check is not restricted to `.iso` extensions.
-
-## Releases
-
-The release workflow is configured to build prototype binaries for Linux x86-64, Windows x86-64, macOS x86-64, and macOS ARM64 when a `v*` tag is pushed. Releases are marked as **pre-releases** because this project is not yet an OS installer. Do not treat these binaries as capable of installing an operating system.
-
-## Safety roadmap
-
-Before any disk-writing feature is considered, the project needs a threat model, target-device identity checks, explicit destructive-operation confirmation, dry-run plans, robust error handling, recovery strategy, and VM-based tests. A future GUI will call the same tested core APIs rather than implement storage logic separately.
-
-**Do not use this prototype to install an OS yet.** It is not an installer and cannot safely prepare a bootable installation.
-
-## License
-
-GNU General Public License v3.0 (GPL-3.0-only). Ventoy source is separately maintained upstream and included as a pinned submodule; see its own licence and third-party notices in `vendor/ventoy`.
+The Rust prototype that used to be here is kept in history at commit `c1b8a6f`.

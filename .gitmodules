@@ -1,3 +1,0 @@
-[submodule "vendor/ventoy"]
-	path = vendor/ventoy
-	url = https://github.com/ventoy/Ventoy.git

@@ -1,0 +1,32 @@
+title-text: ""
+desktop-color: "#1e1f26"
++ label {
+  left = 0
+  top = 18%
+  width = 100%
+  align = "center"
+  color = "#ffffff"
+  font = "DejaVu Sans Regular 24"
+  text = "Choose your system"
+}
++ boot_menu {
+  left = 35%
+  top = 30%
+  width = 45%
+  height = 45%
+  item_font = "DejaVu Sans Regular 24"
+  item_color = "#8a8d99"
+  selected_item_color = "#87cf3e"
+  item_height = 40
+  item_spacing = 10
+}
++ label {
+  id = "__timeout__"
+  left = 0
+  top = 82%
+  width = 100%
+  align = "center"
+  color = "#8a8d99"
+  font = "DejaVu Sans Regular 24"
+  text = "Starting in %d seconds"
+}
