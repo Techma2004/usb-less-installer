@@ -51,6 +51,15 @@ If the file got damaged, restore it and repeat:
 sudo cp /rofs/usr/lib/live-installer/partitioning.py /usr/lib/live-installer/partitioning.py
 ```
 
+![The empty partition list](img/mint-empty-list.jpg)
+*The empty partition list*
+
+![The disk is there: the live system is mounted from partition 4 (/cdrom)](img/mint-lsblk.jpg)
+*The disk is there: the live system is mounted from partition 4 (/cdrom)*
+
+![Restoring the file, applying the fix and checking it](img/mint-fix.jpg)
+*Restoring the file, applying the fix and checking it*
+
 ## 4. Install
 
 Assign the partitions by hand. The Summary should read:
@@ -61,6 +70,12 @@ Assign the partitions by hand. The Summary should read:
 - Mount `/dev/sdX2` as swap
 - Swapfile off
 - Partition 4 not listed
+
+![Boot loader on the whole disk, swapfile off](img/mint-bootloader.jpg)
+*Boot loader on the whole disk, swapfile off*
+
+![Summary screen (names blurred)](img/mint-summary.jpg)
+*Summary screen (names blurred)*
 
 ## Other option: start the ISO from an external Debian drive (not yet booted)
 
