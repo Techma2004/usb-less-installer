@@ -9,6 +9,9 @@ Used on: HP EliteBook 2170p, i7, 8 GB RAM, 298 GB disk, Windows 10 Pro, BIOS mod
 
 This guide is for **Legacy**. Do not change the boot mode.
 
+![Disk Management before shrinking C:](img/windows-disks.jpg)
+*Disk Management before shrinking C:*
+
 ## 2. Prepare
 
 1. Back up the owner's files.
@@ -30,6 +33,12 @@ initrd (loop)/casper/initrd.lz
 ```
 
 Restart and choose **Mint Installer**.
+
+![Choosing Custom Code for a new entry](img/grub2win-custom-code.jpg)
+*Choosing Custom Code for a new entry*
+
+![Mint Installer listed in the Grub2Win menu](img/grub2win-menu.jpg)
+*Mint Installer listed in the Grub2Win menu*
 
 ## 4. Install
 

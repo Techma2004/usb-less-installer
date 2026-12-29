@@ -12,6 +12,9 @@ You need another Linux drive (here: Debian on an external disk).
 F9 → USB drive. If only the internal disk is listed: F10 → boot options → turn on USB boot and
 set Boot Mode to **UEFI Hybrid (With CSM)** for now.
 
+![Legacy mode: only the internal disk is offered](img/boot-options.jpg)
+*Legacy mode: only the internal disk is offered*
+
 ## 2. Look before changing anything
 
 ```bash
@@ -91,3 +94,6 @@ printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=15\n' | sudo tee /etc/default/grub
 ```bash
 sudo update-grub && sudo reboot
 ```
+
+![Windows 10 detected (names blurred)](img/update-grub.jpg)
+*Windows 10 detected (names blurred)*

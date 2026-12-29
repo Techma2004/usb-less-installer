@@ -16,6 +16,12 @@ Device → Create Partition Table → **gpt**, then create:
 
 Partition 4 must be ext4: the Kubuntu system image is over 4 GB and does not fit on FAT32.
 
+![Creating partition 1 (EFI)](img/kubuntu-new-partition.jpg)
+*Creating partition 1 (EFI)*
+
+![An early layout. The installer partition was later moved to the end and reformatted as ext4, as in the table](img/kubuntu-partitions.jpg)
+*An early layout. The installer partition was later moved to the end and reformatted as ext4, as in the table*
+
 ## 2. Check the ISO
 
 ```bash
@@ -58,6 +64,9 @@ search --set=root --label KUBUSETUP
 configfile /boot/grub/grub.cfg
 ```
 
+![The installer booting from the internal disk](img/kubuntu-boot-menu.jpg)
+*The installer booting from the internal disk*
+
 ## 5. Install (choose Manual partitioning)
 
 | Partition | Content | Mount point |
@@ -68,6 +77,9 @@ configfile /boot/grub/grub.cfg
 | sdX4 | **Do not touch** | |
 
 Never choose "Erase disk" or "New Partition Table". The Summary should format only sdX1 and sdX3.
+
+![Summary screen before installing](img/kubuntu-summary.jpg)
+*Summary screen before installing*
 
 ## 6. Turn on the swap partition
 

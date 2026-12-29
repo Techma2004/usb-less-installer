@@ -35,6 +35,12 @@ Choose Generic 105-key PC, then your layout, AltGr default, no compose key. Rest
 
 On a UK keyboard: `#` is left of Enter, `@` is Shift + `'`, `"` is Shift + 2, `£` is Shift + 3.
 
+![A UK keyboard: " above the 2](img/uk-keyboard.jpg)
+*A UK keyboard: " above the 2*
+
+![Pick Generic 105-key PC here, further up the list](img/keyboard-model.jpg)
+*Pick Generic 105-key PC here, further up the list*
+
 ## A nicer boot menu (Mint)
 
 ![Boot menu preview, from a virtual machine](boot-menu.png)
