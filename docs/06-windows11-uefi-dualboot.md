@@ -1,9 +1,8 @@
 # Dual boot: keep Windows 11, add Mint 27 (no USB, UEFI)
 
-**Status: in progress. These steps have not been completed on a real PC yet.**
-
-Being tried on: HP 250 G8, Celeron N4020, 8 GB RAM, 931 GB disk, Windows 11 Pro, UEFI,
-Secure Boot off, BitLocker off, 100 MB EFI partition.
+**Status: worked.** Done on 30 December 2026 on an HP laptop: 8 GB RAM, 1 TB hard disk,
+Windows 11 Pro, UEFI, Secure Boot off, BitLocker off. Both systems were kept.
+The boot menu theme and boot order (step 6) were still pending.
 
 Do not use guides 03 or 04 here; they are for Legacy PCs. Do not change the boot mode.
 
@@ -18,42 +17,98 @@ Do not use guides 03 or 04 here; they are for Legacy PCs. Do not change the boot
 
 1. Back up important files.
 2. Turn off Fast Startup (Control Panel, Power Options, Choose what the power buttons do).
-3. Right-click C:, Shrink Volume. `307200` gives Linux 300 GB. Leave it unallocated.
+3. Right-click C:, Shrink Volume. `307200` gives Linux 300 GiB, which the Mint installer
+   shows as about **322 GB**. Same space; do not shrink again. Leave it unallocated.
 
-## 3. Installer
+## 3. Add the installer to the boot menu
 
 1. Save Mint 27 Cinnamon as `C:\mint.iso` and check its checksum.
-2. Install Grub2Win in EFI mode.
-3. Manage Boot Menu, add entry, **Custom Code**, title `Mint Installer`:
+2. Open (mount) the ISO, confirm `casper\vmlinuz` and `casper\initrd.lz` exist, then eject it.
+3. Install Grub2Win in EFI mode.
+4. Add this entry:
 
 ```
-set isofile=/mint.iso
-search --no-floppy --set=root --file $isofile
-loopback loop $isofile
-linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=$isofile toram ---
-initrd (loop)/casper/initrd.lz
+menuentry "Mint Installer" {
+    set isofile=/mint.iso
+    search --no-floppy --set=root --file $isofile
+    loopback loop $isofile
+    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=$isofile toram ---
+    initrd (loop)/casper/initrd.lz
+}
 ```
 
-4. Apply, OK, restart, choose **Mint Installer**. F9 opens HP's boot menu if Grub2Win is skipped.
+### If the Grub2Win window will not open
 
-## 4. Install
+The boot menu can still work. Edit its config by hand:
 
-In the live session, before opening the installer:
+1. Copy `C:\grub2\grub.cfg` to `grub.cfg.bak`.
+2. Open **Notepad as administrator**, open `C:\grub2\grub.cfg`.
+3. Paste the entry at the **end** of the file, outside any other `{ }` block, and save.
+
+Clicking Apply in Grub2Win later rewrites this file and removes the entry.
+The cause was not confirmed. Security software blocking the program is possible;
+an empty Windows Security protection history does not rule that out.
+
+## 4. Boot the installer
+
+Restart and choose **Mint Installer**. The screen can stay black for several minutes
+(about 3 GB is being copied into memory). Wait 10 minutes before trying anything else.
+If it is still stuck, add `nomodeset` before `---`.
+
+If there is no installer icon on the desktop, open the menu and search for **Install**.
+First run (a "no mount point" message is fine):
 
 ```bash
 sudo umount -l /isodevice
 ```
 
-Choose manual partitioning. **Never "Erase disk".** In the unallocated space make an ext4
-partition for `/`. Use the existing 100 MB EFI partition as `/boot/efi` and **do not format it**.
-Do not touch the NTFS or recovery partitions. Check the Summary before installing.
+## 5. Install
 
-If the partition list is empty, see [guide 02, step 3](02-mint27-uefi.md).
+Choose manual partitioning. **Never "Erase disk"**: it can wipe Windows.
 
-## If something goes wrong
+In GParted, create one ext4 partition in the free space. Then:
 
-| Problem | Try |
-|---|---|
-| Grub2Win will not open | End `grub2win` in Task Manager, then Run as administrator. Reinstall if needed |
-| Black screen after Mint Installer | Wait 10 minutes. Then add `nomodeset` before `---` in the `linux` line |
-| Goes straight to Windows | Tap F9 and choose Grub2Win |
+| Partition (on this PC) | Use | Format |
+|---|---|---|
+| sda1, 100 MB FAT32 (EFI) | `/boot/efi` | **No** |
+| sda2, 16 MB | leave | No |
+| sda3, NTFS (Windows C:) | leave | No |
+| sda4, NTFS (recovery) | leave | No |
+| sda5, new ext4 | `/` | Yes |
+
+- Boot loader: on, install on `/dev/sda`.
+- Swapfile: 8.3 GB was used.
+- Summary: only the new partition may be formatted.
+
+The partition list appeared normally. If it is empty, see [guide 02, step 3](02-mint27-uefi.md).
+
+## 6. After installing (not yet done on this PC)
+
+**Theme.** Follow the boot menu section of [guide 05](05-after-install.md). No USB is needed.
+Then make sure Windows is listed:
+
+```bash
+echo 'GRUB_DISABLE_OS_PROBER=false' | sudo tee -a /etc/default/grub.d/99_menu.cfg
+```
+```bash
+sudo update-grub
+```
+
+Look for **Windows Boot Manager**. Restart and test both systems.
+
+**Retire Grub2Win**, only after Mint's own menu boots (F9, then the `ubuntu` entry):
+
+1. In Windows, uninstall Grub2Win. You can also delete `C:\mint.iso`.
+2. In Mint (F9 if needed), list the boot entries:
+
+```bash
+sudo efibootmgr
+```
+
+3. Put `ubuntu` first and Windows second, using **your** numbers:
+
+```bash
+sudo efibootmgr -o XXXX,YYYY
+```
+
+Restart twice to confirm. Some HP firmware ignores the order; F9 still works.
