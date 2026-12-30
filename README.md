@@ -1,6 +1,6 @@
 # Install Linux without a USB stick
 
-Notes from real installs done on 26–28 December 2026, written so they can be repeated.
+Notes from real installs done on 26–30 December 2026, written so they can be repeated.
 
 The idea: put the installer somewhere the PC can already read (a spare partition,
 a Windows folder, or another Linux drive), boot it from there, then install.
@@ -13,6 +13,7 @@ a Windows folder, or another Linux drive), boot it from there, then install.
 | Replace everything with Linux Mint 27 (UEFI) | [02](docs/02-mint27-uefi.md) | Installer started; finish not confirmed |
 | Keep Windows 10, add Mint (old Legacy BIOS PC) | [03](docs/03-windows10-mint-dualboot.md) | Worked after the repair in 04 |
 | Fix a "Reset System" reboot loop | [04](docs/04-fix-reset-system-loop.md) | Worked |
+| Keep Windows 11, add Mint 27 (UEFI) | [06](docs/06-windows11-uefi-dualboot.md) | Installed; theme and boot order pending |
 | Zram, keyboard, boot menu look, cleanup | [05](docs/05-after-install.md) | Mostly worked; see notes |
 
 ## Before you touch any disk

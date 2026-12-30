@@ -45,14 +45,55 @@ On a UK keyboard: `#` is left of Enter, `@` is Shift + `'`, `"` is Shift + 2, `Â
 
 ![Boot menu preview, from a virtual machine](boot-menu.png)
 
-Run from the repo folder:
+Run these in Mint, pasting each block whole. Nothing needs downloading.
+
+**1. Create the font**
 
 ```bash
-sudo mkdir -p /boot/grub/themes/clean && sudo cp grub-theme/theme.txt /boot/grub/themes/clean/
+sudo mkdir -p /boot/grub/themes/clean && sudo grub-mkfont -s 24 -o /boot/grub/themes/clean/f24.pf2 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 ```
+
+**2. Create the theme**
+
 ```bash
-sudo grub-mkfont -s 24 -o /boot/grub/themes/clean/f24.pf2 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+sudo tee /boot/grub/themes/clean/theme.txt > /dev/null <<'EOT'
+title-text: ""
+desktop-color: "#1e1f26"
++ label {
+  left = 0
+  top = 18%
+  width = 100%
+  align = "center"
+  color = "#ffffff"
+  font = "DejaVu Sans Regular 24"
+  text = "Choose your system"
+}
++ boot_menu {
+  left = 35%
+  top = 30%
+  width = 45%
+  height = 45%
+  item_font = "DejaVu Sans Regular 24"
+  item_color = "#8a8d99"
+  selected_item_color = "#87cf3e"
+  item_height = 40
+  item_spacing = 10
+}
++ label {
+  id = "__timeout__"
+  left = 0
+  top = 82%
+  width = 100%
+  align = "center"
+  color = "#8a8d99"
+  font = "DejaVu Sans Regular 24"
+  text = "Starting in %d seconds"
+}
+EOT
 ```
+
+**3. Turn it on**
+
 ```bash
 printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=15\nGRUB_GFXMODE=auto\nGRUB_THEME=/boot/grub/themes/clean/theme.txt\n' | sudo tee /etc/default/grub.d/99_menu.cfg
 ```
